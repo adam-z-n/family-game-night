@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Game Night 🎲</title>
+  <style>
+    :root {
+      --bg: #0f0e17;
+      --surface: #1a1931;
+      --card: #222140;
+      --accent: #ff6b35;
+      --accent2: #ffd166;
+      --accent3: #06d6a0;
+      --accent4: #118ab2;
+      --accent5: #ef476f;
+      --accent6: #a855f7;
+      --text: #fffffe;
+      --muted: #a7a9be;
+      --radius: 16px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: 40px;
+    }
+    header {
+      text-align: center;
+      padding: 24px 0 16px;
+    }
+    header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    header p { color: var(--muted); margin-top: 6px; font-size: 0.95rem; }
+
+    /* Game grid */
+    .game-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .game-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      text-align: center;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .game-card:active { transform: scale(0.97); }
+    .game-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255,107,53,0.25);
+    }
+    .game-card .emoji { font-size: 2.2rem; display: block; margin-bottom: 8px; }
+    .game-card .name { font-weight: 700; font-size: 0.9rem; line-height: 1.2; }
+    .game-card .desc { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+
+    /* Color accents per game */
+    .game-card[data-game="trivia"].selected { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(255,209,102,0.25); }
+    .game-card[data-game="makeyourcase"].selected { border-color: var(--accent5); box-shadow: 0 0 0 3px rgba(239,71,111,0.25); }
+    .game-card[data-game="rankit"].selected { border-color: var(--accent3); box-shadow: 0 0 0 3px rgba(6,214,160,0.25); }
+    .game-card[data-game="alien"].selected { border-color: var(--accent4); box-shadow: 0 0 0 3px rgba(17,138,178,0.25); }
+    .game-card[data-game="story"].selected { border-color: var(--accent6); box-shadow: 0 0 0 3px rgba(168,85,247,0.25); }
+    .game-card[data-game="inventit"].selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,107,53,0.25); }
+
+    /* Settings */
+    .settings {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .settings h2 { font-size: 1rem; font-weight: 700; margin-bottom: 14px; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+    .setting-row { margin-bottom: 14px; }
+    .setting-row label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      background: var(--card);
+      border: 2px solid transparent;
+      border-radius: 24px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    select {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a7a9be' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+    select:focus { outline: none; border-color: var(--accent); }
+
+    /* Launch button */
+    #launch-btn {
+      display: block;
+      width: 100%;
+      padding: 18px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      margin-top: 20px;
+      letter-spacing: 0.5px;
+      transition: opacity 0.15s, transform 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #launch-btn:active { transform: scale(0.98); opacity: 0.9; }
+    #launch-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Output */
+    #output-section { margin-top: 24px; display: none; }
+    #output-section.visible { display: block; }
+    .output-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+    .output-card .game-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    /* Markdown-ish rendering */
+    .output-card p { margin-bottom: 10px; }
+    .output-card strong { font-weight: 700; }
+
+    #new-round-btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      background: var(--card);
+      color: var(--text);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      margin-top: 14px;
+      transition: background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #new-round-btn:active { background: var(--accent); }
+
+    /* Loader */
+    .loader {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 40px;
+    }
+    .loader span {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: bounce 0.8s infinite alternate;
+    }
+    .loader span:nth-child(2) { animation-delay: 0.15s; background: var(--accent2); }
+    .loader span:nth-child(3) { animation-delay: 0.3s; background: var(--accent3); }
+    @keyframes bounce { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-12px); opacity: 0.4; } }
+
+    .error-msg { color: var(--accent5); background: rgba(239,71,111,0.1); border-radius: 10px; padding: 12px 16px; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎲 Family Game Night</h1>
+    <p>Tap a game, pick your settings, and play!</p>
+  </header>
+
+  <div class="game-grid">
+    <div class="game-card" data-game="trivia">
+      <span class="emoji">⚡</span>
+      <div class="name">Lightning Trivia</div>
+      <div class="desc">Questions for both ages + fun facts</div>
+    </div>
+    <div class="game-card" data-game="makeyourcase">
+      <span class="emoji">🏛️</span>
+      <div class="name">Make Your Case</div>
+      <div class="desc">Argue your card is the best answer</div>
+    </div>
+    <div class="game-card" data-game="rankit">
+      <span class="emoji">📋</span>
+      <div class="name">Rank It!</div>
+      <div class="desc">Secret rankings, surprise criteria</div>
+    </div>
+    <div class="game-card" data-game="alien">
+      <span class="emoji">👽</span>
+      <div class="name">Explain It to an Alien</div>
+      <div class="desc">Explain everyday things to a clueless alien</div>
+    </div>
+    <div class="game-card" data-game="story">
+      <span class="emoji">📖</span>
+      <div class="name">One-Sentence Story</div>
+      <div class="desc">Weird openers + wild card elements</div>
+    </div>
+    <div class="game-card" data-game="inventit">
+      <span class="emoji">🚀</span>
+      <div class="name">Invent It!</div>
+      <div class="desc">Funny problems, wacky constraints</div>
+    </div>
+  </div>
+
+  <div class="settings">
+    <h2>Settings</h2>
+    <div class="setting-row">
+      <label>Topic</label>
+      <select id="topic">
+        <option value="mix">🌈 Mix of everything</option>
+        <option value="Animals & nature">🐾 Animals & nature</option>
+        <option value="History & explorers">🗺️ History & explorers</option>
+        <option value="Science & space">🔭 Science & space</option>
+        <option value="Food & cooking">🍕 Food & cooking</option>
+        <option value="Gross & weird facts">🤢 Gross & weird facts</option>
+        <option value="Myths & legends">🐉 Myths & legends</option>
+        <option value="Future & inventions">🤖 Future & inventions</option>
+        <option value="Sports & records">🏆 Sports & records</option>
+        <option value="Superheroes">🦸 Superheroes</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Players</label>
+      <div class="chip-group" id="players-group">
+        <div class="chip" data-val="2">2</div>
+        <div class="chip active" data-val="3">3</div>
+        <div class="chip" data-val="4">4</div>
+        <div class="chip" data-val="5">5</div>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label>Rounds</label>
+      <div class="chip-group" id="rounds-group">
+        <div class="chip active" data-val="3">3</div>
+        <div class="chip" data-val="5">5</div>
+        <div class="chip" data-val="8">8</div>
+      </div>
+    </div>
+  </div>
+
+  <button id="launch-btn" disabled>Tap a game to begin 👆</button>
+
+  <div id="output-section">
+    <div class="output-card" id="output-card"></div>
+    <button id="new-round-btn">🔄 New Round</button>
+  </div>
+
+  <script>
+    let selectedGame = null;
+    let settings = { topic: 'mix', players: '3', rounds: '3' };
+
+    // Game card selection
+    document.querySelectorAll('.game-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.game-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedGame = card.dataset.game;
+        const btn = document.getElementById('launch-btn');
+        btn.disabled = false;
+        btn.textContent = '🚀 Launch!';
+      });
+    });
+
+    // Chip groups
+    function setupChips(groupId, key) {
+      document.querySelectorAll(`#${groupId} .chip`).forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          settings[key] = chip.dataset.val;
+        });
+      });
+    }
+    setupChips('players-group', 'players');
+    setupChips('rounds-group', 'rounds');
+
+    document.getElementById('topic').addEventListener('change', e => {
+      settings.topic = e.target.value;
+    });
+
+    // Launch
+    document.getElementById('launch-btn').addEventListener('click', () => {
+      if (!selectedGame) return;
+      launchGame();
+    });
+    document.getElementById('new-round-btn').addEventListener('click', launchGame);
+
+    const GAME_NAMES = {
+      trivia: '⚡ Lightning Trivia',
+      makeyourcase: '🏛️ Make Your Case',
+      rankit: '📋 Rank It!',
+      alien: '👽 Explain It to an Alien',
+      story: '📖 One-Sentence Story',
+      inventit: '🚀 Invent It!'
+    };
+
+    async function launchGame() {
+      const btn = document.getElementById('launch-btn');
+      const newRoundBtn = document.getElementById('new-round-btn');
+      const section = document.getElementById('output-section');
+      const card = document.getElementById('output-card');
+
+      btn.disabled = true;
+      newRoundBtn.disabled = true;
+      section.classList.add('visible');
+      card.innerHTML = '<div class="loader"><span></span><span></span><span></span></div>';
+
+      try {
+        const res = await fetch('/api/game', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ game: selectedGame, settings: { ...settings, topic: document.getElementById('topic').value } })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Something went wrong');
+
+        card.innerHTML = `<div class="game-label">${GAME_NAMES[selectedGame]}</div>${markdownToHtml(data.content)}`;
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        card.innerHTML = `<div class="error-msg">❌ ${err.message}. Check your connection and try again.</div>`;
+      } finally {
+        btn.disabled = false;
+        newRoundBtn.disabled = false;
+      }
+    }
+
+    function markdownToHtml(text) {
+      return text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/^#{1,3} (.+)$/gm, '<h3>$1</h3>')
+        .replace(/^---+$/gm, '<hr>')
+        .replace(/\n\n+/g, '</p><p>')
+        .replace(/\n/g, '<br>')
+        .replace(/^/, '<p>').replace(/$/, '</p>');
+    }
+  </script>
+</body>
+</html>
